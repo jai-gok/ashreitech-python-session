@@ -65,6 +65,30 @@ This prints a `sudo env PATH=...` command. **Copy that command and run it.** The
 pm2 save
 ```
 
+### 6. Use port 80 with Caddy
+Caddy is a web server that sits in front of the app as a reverse proxy: visitors use the normal
+web port (80) and Caddy passes them to gunicorn on port 8000.
+
+First, in your security group, add rules for **HTTP (port 80)** and **HTTPS (port 443)** from anywhere.
+
+Install Caddy:
+```bash
+sudo bash -c 'apt update && apt install -y debian-keyring debian-archive-keyring apt-transport-https curl && curl -1sLf "https://dl.cloudsmith.io/public/caddy/stable/gpg.key" | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg && curl -1sLf "https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt" > /etc/apt/sources.list.d/caddy-stable.list && apt update && apt install -y caddy'
+```
+
+Point it at the app and reload it:
+```bash
+sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+```
+Your site is now at `http://<your-public-ip>`, with no `:8000` needed.
+
+**Have a domain name?** Point it at your server's IP, replace `:80` in `/etc/caddy/Caddyfile`
+with the domain (e.g. `hello.example.com`) and reload Caddy again. Caddy gets a free HTTPS
+certificate automatically, so your site works at `https://hello.example.com`.
+
+> Prefer Nginx? `deploy/nginx.conf` does the same job; the setup steps are at the top of that file.
+
 ## Part 3: CI/CD with GitHub Actions
 
 The pipeline is in `.github/workflows/deploy.yml`. On every push to `main`:
