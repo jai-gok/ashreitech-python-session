@@ -36,7 +36,7 @@ sudo apt update && sudo apt install -y python3-venv git nodejs npm
 sudo npm install -g pm2
 git clone https://github.com/jai-gok/ashreitech-python-session.git hello-cloud
 cd hello-cloud
-git checkout production           # or main, whichever branch this server runs
+git checkout main                 # the branch this server deploys
 python3 -m venv venv
 venv/bin/pip install -r requirements.txt
 ```
@@ -67,22 +67,22 @@ pm2 save
 
 ## Part 3: CI/CD with GitHub Actions
 
-The pipeline is in `.github/workflows/deploy.yml`. On every push to `main` or `production`:
+The pipeline is in `.github/workflows/deploy.yml`. On every push to `main`:
 1. **Test (CI):** GitHub installs the app and runs `pytest`.
 2. **Deploy (CD):** only if the tests pass, GitHub connects to your EC2 server over SSH,
-   pulls the new code and runs `pm2 restart hello-cloud`.
+   pulls the new code, installs packages and runs `pm2 reload hello-cloud`.
+
+To deploy a different branch, change `main` in two places in the file:
+under `branches:` and in `git reset --hard origin/main`.
 
 ### One-time setup
 In your GitHub repo, go to **Settings → Secrets and variables → Actions → New repository secret** and add:
 
 | Name | Value |
 |---|---|
-| `EC2_HOST` | Your server's public IP, e.g. `13.233.10.20` |
-| `EC2_SSH_KEY` | The full contents of your `.pem` key file, including the `BEGIN` and `END` lines |
-
-> **Using two servers?** If `main` and `production` deploy to different EC2 instances, go to
-> **Settings → Environments**, create environments named `main` and `production`, and add
-> `EC2_HOST` and `EC2_SSH_KEY` to each one. Environment secrets override the repository secrets.
+| `HOST` | Your server's public IP, e.g. `13.233.10.20` |
+| `USERNAME` | `ubuntu` |
+| `SSH_KEY` | The full contents of your `.pem` key file, including the `BEGIN` and `END` lines |
 
 ### Try it
 1. Change something visible, e.g. `<h1>Hi, I am {{ name }}</h1>` → `<h1>Hi, I am {{ name }} 🚀</h1>`
