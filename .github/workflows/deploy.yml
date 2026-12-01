@@ -1,0 +1,51 @@
+# CI/CD pipeline: on every push, run the tests (CI). If they pass, deploy to EC2 (CD).
+name: Test and Deploy
+
+on:
+  push:
+    branches: [main, production]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: pip install -r requirements.txt pytest
+
+      - name: Run tests
+        run: pytest -v
+
+  deploy:
+    needs: test  # only runs if the tests passed
+    runs-on: ubuntu-latest
+    # Secrets can be set per branch under Settings > Environments (main / production).
+    # If a branch has no environment secrets, the repository secrets are used.
+    environment: ${{ github.ref_name }}
+    steps:
+      - name: Deploy to EC2 over SSH
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          echo "$EC2_SSH_KEY" > key.pem
+          chmod 600 key.pem
+          ssh -o StrictHostKeyChecking=accept-new -i key.pem ubuntu@"$EC2_HOST" "
+            set -e
+            cd ~/hello-cloud
+            git fetch origin
+            git checkout $BRANCH
+            git pull --ff-only origin $BRANCH
+            venv/bin/pip install -r requirements.txt
+            pm2 restart hello-cloud
+            echo 'Deployed branch $BRANCH'
+          "
+          rm key.pem
