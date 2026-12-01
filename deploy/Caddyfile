@@ -1,0 +1,7 @@
+# Caddy reverse proxy: visitors use port 80, Caddy passes them to gunicorn on port 8000.
+# Have a domain name? Replace ":80" with it (e.g. "hello.example.com") and Caddy
+# gets a free HTTPS certificate for you automatically.
+
+:80 {
+    reverse_proxy localhost:8000
+}
